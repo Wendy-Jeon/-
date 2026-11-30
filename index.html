@@ -52,6 +52,28 @@ textarea{width:100%;border-radius:12px;padding:12px;margin-top:10px;resize:none}
 #info-section{background:linear-gradient(180deg,#e3effc 0,#f4f8fc 260px)}
 .card{box-shadow:0 2px 12px rgba(30,60,120,.09)}
 .b{background:linear-gradient(135deg,#2f7de1,#1d5fc4)}
+
+/* 모바일: 화면이 잘리지 않고 위아래로 스크롤되게 */
+@supports(height:100dvh){body{height:100dvh}.main-wrapper{height:100dvh}}
+@media(max-width:850px){
+ html,body{height:auto;min-height:100%;overflow:visible;overflow-x:hidden;-webkit-text-size-adjust:100%}
+ .main-wrapper{display:block;height:auto}
+ #map-section{height:36vh;min-height:240px;border-right:0;border-bottom:1px solid var(--bd);isolation:isolate}
+ #info-section{display:block;overflow:visible}
+ .sticky-header{position:sticky;top:0;z-index:2000}
+ .header-main{padding:12px 12px 8px}
+ .tabs{padding:0 12px 8px;-webkit-overflow-scrolling:touch}
+ .f-tabs{margin:0 12px 10px}
+ #view{overflow:visible;padding:12px 12px calc(28px + env(safe-area-inset-bottom))}
+ .card{padding:14px;border-radius:16px}
+ .leg{margin-left:0}
+ .pl{align-items:flex-start}
+ .nm{min-width:0;flex:1 1 60%;word-break:keep-all;overflow-wrap:anywhere}
+ .ctl{flex-wrap:wrap}
+ textarea,input,select{font-size:16px;max-width:100%}
+ .leg input{width:70px}
+ .row2>*{max-width:100%}
+}
 </style>
 </head>
 <body>
@@ -82,13 +104,13 @@ const GAS_URL="https://script.google.com/macros/s/AKfycbyKjR9esF9OZDWL19tGMZKzD6
 
 /* 일정 데이터: 날짜, 주요 도시, 장소 리스트(이름, 위도, 경도) */
 const D = [
-["2/16 (화)","파리 도착 및 체크인",[["샤를 드 골 공항",49.0097,2.5479],["호텔 체크인",48.8566,2.3522],["에펠탑 가이드 투어",48.8584,2.2945]]],
-["2/17 (수)","파리 시내 테마 일정",[["라파예트 백화점",48.8737,2.3322],["개선문",48.8738,2.295],["샹젤리제 거리",48.8698,2.3075],["루브르 박물관",48.8606,2.3376]]],
-["2/18 (목)","파리 근교 (베르사유)",[["베르사유 궁전",48.8048,2.1203],["오르세 미술관",48.8599,2.3265],["센 강 디너 크루즈",48.8625,2.3275]]],
-["2/19 (금)","콜마르 이동 및 투어",[["파리 동역 (TGV)",48.8768,2.3592],["콜마르 역",48.0725,7.3466],["쁘띠 베니스",48.074,7.359],["콜마르 구시가지",48.076,7.357]]],
-["2/20 (토)","스트라스부르 / 하이델베르크",[["스트라스부르 대성당",48.5817,7.7508],["쁘띠 프랑스",48.5819,7.7423],["하이델베르크 성",49.4106,8.7153],["알테 브뤼케",49.4128,8.7089],["하이델베르크 구시가지",49.4097,8.7064]]],
-["2/21 (일)","벨기에 브뤼셀 이동",[["브뤼셀 그랑플라스",50.8467,4.3525],["오줌싸개 동상",50.845,4.35],["예술의 언덕",50.8446,4.3569]]],
-["2/22 (월)","브뤼셀 시내 투어",[["그랑플라스",50.8467,4.3525],["갈레리 생튀베르",50.8479,4.3544],["몽데자르",50.8446,4.3569],["아토미움",50.8949,4.3415]]],
+["2/16 (화)","파리 도착 + 라파예트 + 개선문",[["샤를드골 공항",49.0097,2.5479],["갤러리 라파예트(옥상 전망)",48.8738,2.332],["샹드마르스 공원",48.8556,2.2986],["에펠탑",48.8584,2.2945],["트로카데로 광장(일몰)",48.8616,2.2874],["개선문(야경)",48.8738,2.295]]],
+["2/17 (수)","시테섬 + 미술관 (저녁 유람선)",[["노트르담 대성당(외관·시테섬)",48.853,2.3499],["생트샤펠(시테섬·선택)",48.8554,2.345],["카페 드 플로르(점심·휴식)",48.8542,2.3326],["오르세 미술관",48.86,2.3266],["센 강 유람선(저녁)",48.8606,2.2936]]],
+["2/18 (목)","베르사유 + 라발레 빌리지",[["베르사유 궁전(오전)",48.8048,2.1203],["라 발레 빌리지(RER A 약 45분)",48.873,2.781]]],
+["2/19 (금)","랭스 + 메스 (메스 숙박)",[["파리 동역(이른 출발)",48.8768,2.3592],["랭스 대성당",49.2538,4.034],["토 궁전(Palais du Tau)",49.254,4.0345],["샴페인 하우스(테탱저)",49.2447,4.0414],["메스 생테티엔 대성당",49.1193,6.1757],["퐁피두 센터 메스",49.1075,6.1778]]],
+["2/20 (토)","메스 → 콜마르 → 스트라스부르",[["메스역(이른 출발)",49.1096,6.1766],["머리의 집",48.0786,7.3588],["쁘띠 베니스",48.0745,7.3565],["스트라스부르 대성당",48.5819,7.7507],["쁘띠 프랑스(저녁)",48.5802,7.7385]]],
+["2/21 (일)","스트라스부르 → 하이델베르크 → 브뤼셀",[["스트라스부르 대성당",48.5819,7.7507],["하이델베르크 성",49.4106,8.7153],["알테 브뤼케",49.4128,8.7089],["하이델베르크 구시가지",49.4097,8.7064],["브뤼셀 그랑플라스",50.8467,4.3525]]],
+["2/22 (월)","벨기에 브뤼셀",[["그랑플라스",50.8467,4.3525],["갈레리 생튀베르",50.8479,4.3544],["몽데자르",50.8446,4.3569],["아토미움",50.8949,4.3415]]],
 ["2/23 (화)","독일 쾰른 당일치기",[["브뤼셀 미디역",50.8355,4.3364],["쾰른 대성당",50.9413,6.9583],["라인 강변 산책로",50.9388,6.968],["초콜릿 박물관",50.9323,6.9647],["프뤼 암 돔(맥주)",50.9406,6.9597]]],
 ["2/24 (수)","겐트 / 브뤼헤 당일치기",[["겐트 성(그라벤스틴)",51.0572,3.7211],["성 바프 대성당",51.053,3.7276],["그라슬레이",51.0545,3.721],["브뤼헤 마르크트 광장",51.2085,3.2247],["로젠후드 부두",51.2096,3.2267]]],
 ["2/25 (목)","브뤼셀 쇼핑 및 귀국",[["뤼 뇌브 쇼핑가",50.8528,4.3558],["City2 쇼핑몰",50.8545,4.356],["노이하우스 초콜릿",50.8472,4.354],["브뤼셀 공항",50.901,4.4844]]]
@@ -100,7 +122,8 @@ const status=s=>document.getElementById("sync-status").innerText=s;
 let cur=0,curF="info",map=null,mode="transit",cand=[];
 let sharedData={memo:[],money:[],check:[],rest:[],stay:[],plan:null};
 const SHN={rest:"식당",stay:"숙소",money:"정산"};
-let plan={v:0,days:D.map((d,i)=>({places:d[2].map((p,j)=>({id:"d"+i+"p"+j,n:p[0],la:p[1],lo:p[2],t:"a",b:0}))}))};
+const defPlan=()=>({v:0,days:D.map((d,i)=>({places:d[2].map((p,j)=>({id:"d"+i+"p"+j,n:p[0],la:p[1],lo:p[2],t:"a",b:0}))}))});
+let plan=defPlan();
 const okPlan=p=>p&&p.days&&p.days.length==D.length;
 const norm=r=>{["memo","money","check","rest","stay"].forEach(k=>r[k]=r[k]||[]);return r};
 
@@ -110,6 +133,11 @@ async function loadData(){
  const r=await getAll();
  if(!r){status("⚠️ 연결 실패 (이 기기에서만 보여요)");return}
  sharedData=r;if(okPlan(r.plan))plan=r.plan;
+ if(/[?&]reset=1/.test(location.search)){
+  plan=defPlan();plan.v=((r.plan&&r.plan.v)||0)+1;history.replaceState(null,"",location.pathname);
+  try{await fetch(GAS_URL,{method:"POST",body:JSON.stringify({type:"plan",rowData:[JSON.stringify(plan)]})});status("✅ 새 일정을 시트에 저장했어요")}catch(e){status("⚠️ 시트 저장 실패")}
+  return;
+ }
  status("✅ 공동 편집 연동 중");
 }
 async function init(){renderAll();await loadData();renderAll()}
