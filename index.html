@@ -517,6 +517,37 @@ addRow=async function(k){
 /* ?reset=1 로 일정을 초기화해도 분류는 유지 */
 const baseDef=defPlan;
 defPlan=()=>Object.assign(baseDef(),{rm:plan.rm||{}});
+/* ===== 가까운 일차로 자동 배치 (OpenStreetMap 위치 기준, 직선거리) ===== */
+const km=(a,b,c,d)=>{const r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)*r/2),y=(c-a)*r;return Math.hypot(x,y)*6371};
+let nearBusy=false;
+async function placeByRoute(){
+ const rows=sharedData.rest.slice(1).filter(r=>r[1]);
+ if(nearBusy||!rows.length||!confirm(`${rows.length}곳의 일차를 동선에 맞춰 다시 배치할까요?`))return;
+ nearBusy=true;
+ const found={},moved=[],miss=[];
+ for(const [n,r] of rows.entries()){
+  status(`⏳ 위치 찾는 중 ${n+1}/${rows.length}`);
+  let best=null;
+  try{
+   const j=await(await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=10&q=${E(r[1])}`)).json();
+   j.forEach(h=>plan.days.forEach((day,k)=>day.places.forEach(p=>{
+    if(p.la==null||/공항/.test(p.n))return;
+    const dist=km(+h.lat,+h.lon,p.la,p.lo);
+    /* 거리가 같으면 지금 일차를 유지 */
+    const score=dist-(k+1===rDay(r)?0.3:0);
+    if(dist<=15&&(!best||score<best.score))best={score,dist,d:k+1,p:p.n};
+   })));
+  }catch(e){}
+  if(best){found[rKey(r)]=best.d;moved.push(`${r[1]} → ${best.d}일차 (${best.p}에서 ${best.dist.toFixed(1)}km)`)}
+  else miss.push(r[1]);
+  await new Promise(ok=>setTimeout(ok,1100));
+ }
+ await mutate(()=>{plan.rm=plan.rm||{};for(const k in found)plan.rm[k]=Object.assign({},plan.rm[k],{d:found[k]})});
+ nearBusy=false;
+ alert(`배치한 곳 ${moved.length}개\n${moved.join("\n")}${miss.length?`\n\n못 찾아서 그대로 둔 곳\n${miss.join(", ")}`:""}`);
+}
+const baseRestHTML=restHTML;
+restHTML=()=>baseRestHTML().replace('<div class="flt">','<button class="b" style="margin:0 0 10px" onclick="placeByRoute()">📍 가까운 일차로 자동 배치</button><div class="flt">');
 init();
 </script>
 </body>
