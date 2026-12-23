@@ -437,6 +437,86 @@ async function delRow(k,i){
  await post({type:"삭제",sheet:SHN[k],row:i+1,expect:r.map(String)});await loadData();renderContent();
 }
 setInterval(async()=>{if(!online())return;const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))return;const r=await getAll();if(r){sharedData=r;if(okPlan(r.plan))plan=r.plan;renderAll()}},15000);
+/* ===== 식당·카페 일자별 분류 (맨 아래 init(); 바로 위에 붙여넣기) ===== */
+/* 종류와 방문일은 일정 데이터(plan.rm)에 저장하므로 Apps Script 변경 불필요 */
+document.head.insertAdjacentHTML("beforeend",`<style>
+.dh{margin:18px 0 6px;font-size:.95rem;border-bottom:2px solid var(--ac);padding-bottom:4px}
+.sub{font-size:.82rem;font-weight:bold;margin:10px 0 0;color:var(--mu)}
+.flt{display:flex;gap:6px}.flt button{border:1px solid var(--bd);background:#fff;color:var(--tx);border-radius:10px;padding:6px 12px;cursor:pointer}
+.flt button.on{background:var(--ac);color:#fff}
+</style>`);
+let rf="all";
+const KIND={f:"🍴 식당",c:"☕ 카페","":"❓ 미분류"};
+const CAFE=/카페|커피|café|cafe|coffee|베이커리|boulangerie|p[âa]tisserie|디저트|젤라[또토]|마카롱|초콜릿|와플|salon de th/i;
+const REST=/식당|레스토랑|restaurant|bistro|비스트로|brasserie|브라세리|bouillon|부용|pizz|피자|파스타|라멘|스테이크|trattoria/i;
+const rKey=r=>r[0]+"|"+r[1];
+const rMeta=r=>(plan.rm&&plan.rm[rKey(r)])||{};
+const rDay=r=>+(rMeta(r).d||r[0]);
+function rType(r){const m=rMeta(r);if(m.t!==undefined)return m.t;return CAFE.test(r[1])?"c":REST.test(r[1])?"f":""}
+function setR(i,f,v){const r=sharedData.rest[i];if(!r)return;const k=rKey(r);
+ mutate(()=>{plan.rm=plan.rm||{};plan.rm[k]=Object.assign({},plan.rm[k],{[f]:f==="d"?+v:v})})}
+
+/* 이름으로 알 수 없는 곳은 OpenStreetMap에서 조회 (1초에 1건) */
+const rTried=new Set();let rBusy=false;
+async function autoKind(){
+ if(rBusy)return;
+ const todo=sharedData.rest.slice(1).filter(r=>r[1]&&!rType(r)&&rMeta(r).t===undefined&&!rTried.has(rKey(r)));
+ if(!todo.length)return;
+ rBusy=true;const found={};
+ for(const r of todo){
+  rTried.add(rKey(r));
+  const p=((plan.days[rDay(r)-1]||{}).places||[]).find(x=>x.la!=null);
+  const box=p?`&viewbox=${p.lo-1},${p.la+1},${p.lo+1},${p.la-1}`:"";
+  try{
+   const j=await(await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q=${E(r[1])}${box}`)).json();
+   const h=j.find(x=>/^(cafe|restaurant|fast_food|bakery|pastry|confectionery|ice_cream|bar|pub)$/.test(x.type));
+   const t=h?(/^(restaurant|fast_food|bar|pub)$/.test(h.type)?"f":"c"):CAFE.test(r[2])?"c":REST.test(r[2])?"f":"";
+   if(t)found[rKey(r)]=t;
+  }catch(e){}
+  await new Promise(ok=>setTimeout(ok,1100));
+ }
+ rBusy=false;
+ if(Object.keys(found).length)mutate(()=>{plan.rm=plan.rm||{};for(const k in found){const m=plan.rm[k]||{};if(m.t===undefined)plan.rm[k]=Object.assign({},m,{t:found[k]})}});
+}
+
+function restHTML(){
+ const all=sharedData.rest.map((r,i)=>({r,i})).slice(1).filter(x=>x.r[1]);
+ const item=({r,i})=>`<div class="pl"><div class="nm"><b>${esc(r[1])}</b><div style="font-size:.8rem;color:var(--mu)">${esc(r[2])}</div></div><div class="ctl">
+  <select onchange="setR(${i},'t',this.value)">${Object.entries(KIND).map(([k,n])=>`<option value="${k}" ${k===rType(r)?"selected":""}>${n}</option>`).join("")}</select>
+  <select onchange="setR(${i},'d',this.value)">${D.map((_,k)=>`<option value="${k+1}" ${k+1===rDay(r)?"selected":""}>${k+1}일차</option>`).join("")}</select>
+  <a class="lk" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${E(r[1])}">🗺</a><button onclick="delRow('rest',${i})">✕</button></div></div>`;
+ const list=D.map((d,k)=>{
+  const day=all.filter(x=>rDay(x.r)===k+1);
+  const g=Object.keys(KIND).filter(t=>rf==="all"||t===rf).map(t=>{const a=day.filter(x=>rType(x.r)===t);return a.length?`<div class="sub">${KIND[t]} ${a.length}</div>${a.map(item).join("")}`:""}).join("");
+  return g?`<h3 class="dh">${k+1}일차 ${d[0]}</h3>${g}`:"";
+ }).join("");
+ return `<div class="card"><h2 style="margin:0 0 8px">🍴 식당·카페 목록</h2>
+  <div class="flt">${[["all","전체"],["f","🍴 식당"],["c","☕ 카페"]].map(([k,n])=>`<button class="${rf===k?"on":""}" onclick="rf='${k}';renderContent()">${n}</button>`).join("")}</div>
+  ${list||'<div style="color:var(--mu);margin-top:10px">아직 없어요.</div>'}</div>
+  <div class="card"><h3 style="margin:0">➕ 식당·카페 추가</h3>
+  <div class="row2"><select id="rD">${D.map((x,i)=>`<option value="${i}" ${i==cur?"selected":""}>${i+1}일차 ${x[0]}</option>`).join("")}</select>
+  <select id="rT"><option value="f">🍴 식당</option><option value="c">☕ 카페</option></select></div>
+  <div class="row2"><input id="rN" placeholder="식당/카페 이름" style="flex:1"></div>
+  <div class="row2"><input id="rM" placeholder="메모" style="flex:1"></div>
+  <button class="b" onclick="addRow('rest')">시트에 추가</button></div>`;
+}
+
+const baseRender=renderContent;
+renderContent=function(){
+ if(curF!=="rest")return baseRender();
+ document.getElementById("view").innerHTML=restHTML();setTimeout(autoKind,0);
+};
+const baseAdd=addRow;
+addRow=async function(k){
+ if(k!=="rest")return baseAdd(k);
+ const n=val("rN"),day=+val("rD")+1,t=val("rT"),memo=val("rM");
+ if(!n){alert("식당 이름을 입력하세요");return}
+ await post({type:SHN.rest,rowData:[day,n,memo]});await loadData();
+ await mutate(()=>{plan.rm=plan.rm||{};plan.rm[day+"|"+n]={t}});
+};
+/* ?reset=1 로 일정을 초기화해도 분류는 유지 */
+const baseDef=defPlan;
+defPlan=()=>Object.assign(baseDef(),{rm:plan.rm||{}});
 init();
 </script>
 </body>
