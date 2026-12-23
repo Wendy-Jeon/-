@@ -323,7 +323,7 @@ function renderContent(){
   posOpts();setTimeout(autoFill,0);
  }else if(curF==="rest"){
   const rows=sharedData.rest.map((r,i)=>({r,i})).slice(1).filter(x=>x.r[1]).sort((a,b)=>a.r[0]-b.r[0]);
-  v.innerHTML=`${recCard("rest")}<div class="card"><h2 style="margin:0 0 6px">🍴 식당·카페 목록</h2>${rows.map(({r,i})=>`<div class="pl"><span class="num f">${esc(r[0])}</span><div class="nm"><b>${esc(r[1])}</b><div style="font-size:.8rem;color:var(--mu)">${D[r[0]-1]?D[r[0]-1][0]:""} ${esc(r[2])}</div></div><div class="ctl"><a class="lk" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${E(r[1])}">🗺</a><button onclick="delRow('rest',${i})">✕</button></div></div>`).join("")||'<div style="color:var(--mu)">아직 없어요.</div>'}</div>
+  v.innerHTML=`<div class="card"><h2 style="margin:0 0 6px">🍴 식당·카페 목록</h2>${rows.map(({r,i})=>`<div class="pl"><span class="num f">${esc(r[0])}</span><div class="nm"><b>${esc(r[1])}</b><div style="font-size:.8rem;color:var(--mu)">${D[r[0]-1]?D[r[0]-1][0]:""} ${esc(r[2])}</div></div><div class="ctl"><a class="lk" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${E(r[1])}">🗺</a><button onclick="delRow('rest',${i})">✕</button></div></div>`).join("")||'<div style="color:var(--mu)">아직 없어요.</div>'}</div>
    <div class="card"><h3 style="margin:0">➕ 식당·카페 추가</h3>
    <div class="row2"><select id="rD">${D.map((x,i)=>`<option value="${i}" ${i==cur?"selected":""}>${i+1}일차 ${x[0]}</option>`).join("")}</select></div>
    <div class="row2"><input id="rN" placeholder="식당/카페 이름" style="flex:1"></div>
@@ -331,7 +331,7 @@ function renderContent(){
    <button class="b" onclick="addRow('rest')">시트에 추가</button></div>`;
  }else if(curF==="stay"){
   const rows=sharedData.stay.map((r,i)=>({r,i})).slice(1).filter(x=>x.r[0]).sort((a,b)=>D.findIndex(x=>x[0]==a.r[2])-D.findIndex(x=>x[0]==b.r[2]));
-  v.innerHTML=`${recCard("stay")}<div class="card"><h2 style="margin:0 0 6px">🛏️ 숙소 목록</h2>${rows.map(({r,i})=>`<div class="pl"><div class="nm"><b>🛏️ ${esc(r[0])}</b><div style="font-size:.8rem;color:var(--mu)">${esc(r[2])} → ${esc(r[3])}</div><div style="font-size:.85rem;color:var(--ac)">${esc(r[1])}</div><div style="font-size:.78rem;color:var(--mu)">${esc(r[4])}</div></div><div class="ctl"><a class="lk" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${E(r[1]||r[0])}">🗺</a><button onclick="delRow('stay',${i})">✕</button></div></div>`).join("")||'<div style="color:var(--mu)">아직 없어요.</div>'}</div>
+  v.innerHTML=`<div class="card"><h2 style="margin:0 0 6px">🛏️ 숙소 목록</h2>${rows.map(({r,i})=>`<div class="pl"><div class="nm"><b>🛏️ ${esc(r[0])}</b><div style="font-size:.8rem;color:var(--mu)">${esc(r[2])} → ${esc(r[3])}</div><div style="font-size:.85rem;color:var(--ac)">${esc(r[1])}</div><div style="font-size:.78rem;color:var(--mu)">${esc(r[4])}</div></div><div class="ctl"><a class="lk" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${E(r[1]||r[0])}">🗺</a><button onclick="delRow('stay',${i})">✕</button></div></div>`).join("")||'<div style="color:var(--mu)">아직 없어요.</div>'}</div>
    <div class="card"><h3 style="margin:0">➕ 숙소 추가</h3>
    <div class="row2"><input id="sN" placeholder="숙소 이름" style="flex:1"></div>
    <div class="row2"><input id="sA" placeholder="주소 (지도 검색에 쓰여요)" style="flex:1"></div>
@@ -436,34 +436,6 @@ async function delRow(k,i){
  const r=sharedData[k][i];if(!r||!confirm("삭제할까요?"))return;
  await post({type:"삭제",sheet:SHN[k],row:i+1,expect:r.map(String)});await loadData();renderContent();
 }
-
-const CITIES={P:["파리",1,"Paris"],C:["콜마르",4,"Colmar"],S:["스트라스부르",4,"Strasbourg"],H:["하이델베르크",5,"Heidelberg"],B:["브뤼셀",6,"Brussels"],K:["쾰른",7,"Cologne"],G:["겐트",8,"Ghent"],R:["브뤼헤",8,"Bruges"]};
-const STAYC={P:[1,4],S:[4,5],B:[5,9]};
-const REC={
-P:{r:[["Le Comptoir du Relais","전통 비스트로","Le Comptoir du Relais Paris"],["Café des Ministères","프랑스식","Café des Ministères Paris"]],h:[["Okko Hotels Paris","동역 근처","Okko Hotels Paris Gare de l'Est"]]},
-C:{r:[["Wistub Brenner","알자스 요리","Wistub Brenner Colmar"]],h:[]},
-S:{r:[["Maison Kammerzell","대성당 옆","Maison Kammerzell Strasbourg"]],h:[["Hôtel Hannong","시내 중심","Hôtel Hannong Strasbourg"]]},
-H:{r:[["Zum Roten Ochsen","전통 선술집","Zum Roten Ochsen Heidelberg"]],h:[]},
-B:{r:[["Fin de Siècle","벨기에 요리","Fin de Siècle Brussels"]],h:[["Warwick Brussels","그랑플라스 근처","Warwick Brussels Grand Place"]]},
-K:{r:[["Früh am Dom","대성당 앞","Früh am Dom Köln"]],h:[]},
-G:{r:[["Het Waterhuis","강변 맥주","Het Waterhuis aan de Bierkant Gent"]],h:[]},
-R:{r:[["Cambrinus","맥주와 요리","Cambrinus Brugge"]],h:[]}
-};
-const dayOpts=sel=>D.map((x,i)=>`<option value="${i}" ${i==sel?"selected":""}>${i+1}일차 ${x[0]}</option>`).join("");
-let rc={rest:"P",stay:"P"};
-function recCard(k){
- const cs=Object.keys(k==="rest"?CITIES:STAYC),c=cs.includes(rc[k])?rc[k]:cs[0],list=REC[c][k==="rest"?"r":"h"];
- return `<div class="card"><h3 style="margin:0">⭐ 도시별 추천</h3>
-  <div class="row2"><select onchange="rc.${k}=this.value;renderContent()">${cs.map(x=>`<option value="${x}" ${x==c?"selected":""}>${CITIES[x][0]}</option>`).join("")}</select></div>
-  ${list.map((e,i)=>`<div class="pl"><div class="nm"><b>${esc(e[0])}</b><div style="font-size:.8rem;color:var(--mu)">${esc(e[1])}</div></div><div class="ctl"><a class="lk" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${E(e[2])}">🗺</a><button onclick="addRec('${k}','${c}',${i})">＋</button></div></div>`).join("")}</div>`;
-}
-async function addRec(k,c,i){
- if(!online()){alert("배포 URL을 넣어주세요!");return}
- const e=REC[c][k==="rest"?"r":"h"][i];
- const row=k==="rest"?[+val("recD")+1,e[0],e[1]]:[e[0],e[2],D[+val("recI")][0],D[+val("recO")][0],e[1]];
- await post({type:SHN[k],rowData:row});await loadData();renderContent();
-}
-
 setInterval(async()=>{if(!online())return;const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))return;const r=await getAll();if(r){sharedData=r;if(okPlan(r.plan))plan=r.plan;renderAll()}},15000);
 init();
 </script>
